@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek & Bayar Iuran Warga</title>
+    <style>
+        /* CSS Styling Dasar */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            padding: 10px;
+            text-align: center;
+        }
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Judul Besar dan Berwarna */
+        h1 {
+            font-size: 1.5em;
+            color: #ff5722; /* Warna Oranye Terang */
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        /* Form Pencarian */
+        #search-form {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        #search-form input[type="text"] {
+            width: 80%;
+            padding: 10px;
+            border: 2px solid #ccc;
+            border-radius: 8px 0 0 8px;
+            font-size: 0,9em;
+        }
+        #search-form button {
+            width: 40%;
+            padding: 10px;
+            background-color: #007bff; /* Biru */
+            color: white;
+            border: none;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+            font-weight: bold;
+            /*font-size: 1.1em;*/
+            transition: background-color 0.3s;
+        }
+        #search-form button:hover { background-color: #0056b3; }
+        
+        /* Kontainer Hasil */
+        #result-container {
+            margin-top: 20px;
+            padding: 25px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            text-align: left;
+        }
+        
+        /* Status Data Ditemukan/Tidak Ditemukan */
+        .status-message {
+            font-size: 1em;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .status-found {
+            color: #28a745; /* Hijau */
+            background-color: #e6ffed;
+        }
+        .status-not-found {
+            color: #dc3545; /* Merah */
+            background-color: #ffe8e8;
+        }
+
+        /* Detail Data */
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px dashed #eee;
+        }
+        .data-item .lunas { color: #28a745; font-weight: bold; }
+        .data-item .belum { color: #dc3545; font-weight: bold; }
+        
+        .total-info {
+            margin-top: 30px;
+            padding: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 4px;
+        }
+        
+        /* Tombol Pilihan Pembayaran */
+        .payment-options {
+            text-align: center;
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+        }
+        .payment-options button {
+            padding: 10px 15px;
+            margin: 0 8px;
+            border: none;
+            border-radius: 5px;
+            font-size: 0,9em;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .payment-options button:hover { transform: translateY(-2px); }
+        
+        #btn-qr {
+            background-color: #00bcd4; 
+            color: white;
+        }
+        #btn-transfer {
+            background-color: #ff9800; 
+            color: white;
+        }
+
+        .loader {
+            display: none;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 15px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🔍 CEK & BAYAR KAS GANG E21-25 </h1>
+        <p>Masukkan Nama atau NO Rumah</p>
+
+        <form id="search-form">
+            <input type="text" 
+            id="search-input" 
+            placeholder="Contoh: Rohman/51" required>
+            <button type="submit">CARI DATA</button>
+        </form>
+
+        <div class="loader"
+        id="loader"></div>
+
+        <div id="result-container" style="display:none;">
+            <div id="status-message" class="status-message"></div>
+
+            <div id="content-display">
+                <h3 style="color:#007bff;">Detail pembyrab kas gang: <span id="user-name"></span></h3>
+                
+                <div id="data-display"></div>
+
+                <div id="payment-summary">
+                    <div class="total-info">
+                        Total Tunggakan: <span id="total-tunggakan">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="payment-options">
+                    <button id="btn-qr" onclick="showPaymentOption('QRIS')">
+                        ⬇️ Bayar via QR
+                    </button>
+                    <button id="btn-transfer" onclick="showPaymentOption('TRANSFER')">
+                        🏦 Transfer Bank
+                    </button>
+                  
+                </div>
+                </div>
+                
+                
+silahkan lakukan pembayaran
+            </div>
+
+        </div>
+        
+        
+    </div>
+
+    <script>
+        // --- DATA SIMULASI (Digantikan oleh API Backend di Aplikasi Nyata) ---
+        const DUMMY_DATA = [
+            {
+              
+                id: 'ROHMAN',
+                nama: ' E21-51',
+                iuran: [
+                    { bulan: 'Januari 2025', nominal: 25000, status: 'LUNAS'},
+                    { bulan: 'Februari 2025', nominal: 25000, status: 'BELUM BAYAR'},
+                    { bulan: 'maret 2025',  nominal: 25000, status: 'BELUM BAYAR'},
+                    { bulan: 'April 2025',  nominal: 25000, status: 'BELUM BAYAR'},
+                    { bulan: 'Mai 2025',    nominal: 25000, status: 'BELUM BAYAR'},
+                ]
+            },
+            {
+                id: 'B/05',
+                nama: 'Citra Dewi',
+                iuran: [
+                    { bulan: 'Januari 2025', nominal: 50000, status: 'LUNAS'},
+                    { bulan: 'Februari 2025', nominal: 50000, status: 'LUNAS'},
+                ]
+            }
+        ];
+        // ------------------------------------------------------------------------
+
+        const searchForm = document.getElementById('search-form');
+        const loader = document.getElementById('loader');
+        const resultContainer = document.getElementById('result-container');
+        const contentDisplay = document.getElementById('content-display');
+        const dataDisplay = document.getElementById('data-display');
+        const userNameSpan = document.getElementById('user-name');
+        const totalTunggakanSpan = document.getElementById('total-tunggakan');
+        const statusMessageDiv = document.getElementById('status-message');
+        const paymentOptionsDiv = document.querySelector('.payment-options');
+
+        let currentTunggakanAmount = 0; 
+        
+        // --- FUNGSI UTAMA PENCARIAN ---
+        searchForm.addEventListener('submit', function(e) {
+            e.preventDefault(); 
+            const query = document.getElementById('search-input').value.trim().toUpperCase();
+            
+            loader.style.display = 'block';
+            resultContainer.style.display = 'none';
+
+            // Simulasi API call (tunggu 1.5 detik)
+            setTimeout(() => {
+                loader.style.display = 'none';
+
+                const foundUser = DUMMY_DATA.find(user => user.id === query);
+                
+                resultContainer.style.display = 'block';
+
+                if (foundUser) {
+                    displayUserData(foundUser);
+                } else {
+                    displayNotFound(query);
+                }
+            }, 1500); 
+        });
+
+        // --- FUNGSI MENAMPILKAN DATA DITEMUKAN ---
+        function displayUserData(user) {
+            // Tampilkan pesan status DITEMUKAN
+            statusMessageDiv.className = 'status-message status-found';
+            statusMessageDiv.innerHTML = `✅ Data Warga **${user.nama}** Ditemukan!`;
+            contentDisplay.style.display = 'block'; // Tampilkan konten detail
+
+            userNameSpan.textContent = user.nama + ' (' + user.id + ')';
+            let htmlContent = '';
+            currentTunggakanAmount = 0;
+
+            user.iuran.forEach(item => {
+                const statusClass = item.status === 'LUNAS' ? 'lunas' : 'belum';
+                const statusText = item.status === 'LUNAS' ? 'LUNAS' : 'TUNGGAKAN';
+                const nominalIDR = item.nominal.toLocaleString('id-ID');
+                
+                if (item.status !== 'LUNAS') {
+                    currentTunggakanAmount += item.nominal;
+                }
+
+                htmlContent += `
+                    <div class="data-item">
+                        <span><strong>${item.bulan}:</strong></span>
+                        <span>Rp ${nominalIDR}</span>
+                        <span class="${statusClass}">${statusText}</span>
+                    </div>
+                `;
+            });
+            
+            dataDisplay.innerHTML = htmlContent;
+            totalTunggakanSpan.textContent = 'Rp ' + currentTunggakanAmount.toLocaleString('id-ID');
+
+            // Logika tampilan tombol dan warna info
+            const totalInfoDiv = document.querySelector('.total-info');
+            
+            if (currentTunggakanAmount > 0) {
+                paymentOptionsDiv.style.display = 'flex'; // Tampilkan tombol bayar
+                totalInfoDiv.style.backgroundColor = '#ffe8e8';
+                totalInfoDiv.style.color = '#dc3545';
+            } else {
+                paymentOptionsDiv.style.display = 'none'; // Sembunyikan tombol bayar
+                totalTunggakanSpan.textContent = 'Rp 0 (Semua Iuran Lunas!)';
+                totalInfoDiv.style.backgroundColor = '#e6ffed';
+                totalInfoDiv.style.color = '#1e7e34';
+            }
+        }
+        
+        // --- FUNGSI MENAMPILKAN DATA TIDAK DITEMUKAN ---
+        function displayNotFound(query) {
+            // Tampilkan pesan status TIDAK DITEMUKAN
+            statusMessageDiv.className = 'status-message status-not-found';
+            statusMessageDiv.innerHTML = `❌ Data untuk **${query}** Tidak Ditemukan.`;
+            contentDisplay.style.display = 'none'; // Sembunyikan detail data dan tombol bayar
+            dataDisplay.innerHTML = '';
+        }
+
+        // --- FUNGSI UNTUK PENGALIHAN (REDIRECT) PEMBAYARAN ---
+        function showPaymentOption(method) {
+            if (currentTunggakanAmount === 0) {
+                alert("Tidak ada tunggakan yang perlu dibayar.");
+                return;
+            }
+            
+            const totalBayarIDR = currentTunggakanAmount.toLocaleString('id-ID');
+            
+            if (method === 'QRIS') {
+                // *** PENGALIHAN KE HALAMAN WEB LAIN ***
+                const redirectURL = `https://simulasi.paymentgateway.com/qris_checkout?amount=${currentTunggakanAmount}&user_id=${document.getElementById('search-input').value.trim()}`;
+                
+                alert(`Anda memilih Bayar via QR Code. Anda akan dialihkan ke halaman pembayaran untuk total Rp ${totalBayarIDR}.`);
+                
+                // Kode ini yang melakukan PENGALIHAN
+                window.location.href = redirectURL; 
+                
+            } else if (method === 'TRANSFER') {
+                alert(`Anda memilih Transfer Bank. Silakan ikuti petunjuk transfer ke rekening bendahara. Total yang harus dibayar: Rp ${totalBayarIDR}.`);
+                // Contoh: Pengalihan ke halaman instruksi
+                // window.location.href = "instruksi_transfer.html";
+            }
+        }
+
+    </script>
+</body>
+</html>
